@@ -1,19 +1,18 @@
 /// <reference types="chrome" />
 
+import { 
+  ClassificationRule, 
+  loadUserRules, 
+  saveUserRules
+} from './lib/classifier';
+import { DOMAIN_CATEGORIES } from './lib/domains';
+import { KEYWORD_PATTERNS } from './lib/keywords';
+
 // Utility functions for storage
-function saveApiKey(apiKey: string): void {
-  chrome.storage.sync.set({ openaiApiKey: apiKey });
-}
-function loadApiKey(): Promise<string> {
-  return new Promise((resolve) => {
-    chrome.storage.sync.get(['openaiApiKey'], (result) => {
-      resolve(result.openaiApiKey || '');
-    });
-  });
-}
 function saveTags(tags: string[]): void {
   chrome.storage.sync.set({ tags });
 }
+
 function loadTags(): Promise<string[]> {
   return new Promise((resolve) => {
     chrome.storage.sync.get(['tags'], (result) => {
@@ -25,43 +24,89 @@ function loadTags(): Promise<string[]> {
 // UI Elements
 const onboarding = document.getElementById('onboarding') as HTMLDivElement;
 const mainUI = document.getElementById('mainUI') as HTMLDivElement;
-const onboardingApiKey = document.getElementById('onboardingApiKey') as HTMLInputElement;
-const submitApiKeyBtn = document.getElementById('submitApiKeyBtn') as HTMLButtonElement;
+const getStartedBtn = document.getElementById('getStartedBtn') as HTMLButtonElement;
 const activateAgentBtn = document.getElementById('activateAgentBtn') as HTMLButtonElement;
 const deactivateAgentBtn = document.getElementById('deactivateAgentBtn') as HTMLButtonElement;
-const settingsBtn = document.getElementById('settingsBtn') as HTMLButtonElement;
-const settingsPanel = document.getElementById('settingsPanel') as HTMLDivElement;
-const closeSettingsBtn = document.getElementById('closeSettingsBtn') as HTMLButtonElement;
 const addCategoryBtn = document.getElementById('addCategoryBtn') as HTMLButtonElement;
 const categoryInput = document.getElementById('categoryInput') as HTMLInputElement;
 const categoryList = document.getElementById('categoryList') as HTMLUListElement;
 const clearDatabaseBtn = document.getElementById('clearDatabaseBtn') as HTMLButtonElement;
 
-// Show onboarding if no API key
+// Rule management elements
+const addRuleBtn = document.getElementById('addRuleBtn') as HTMLButtonElement;
+const ruleField = document.getElementById('ruleField') as HTMLSelectElement;
+const ruleOperator = document.getElementById('ruleOperator') as HTMLSelectElement;
+const ruleValue = document.getElementById('ruleValue') as HTMLInputElement;
+const ruleCategory = document.getElementById('ruleCategory') as HTMLSelectElement;
+const ruleCaseSensitive = document.getElementById('ruleCaseSensitive') as HTMLInputElement;
+const rulesList = document.getElementById('rulesList') as HTMLDivElement;
+const importRulesBtn = document.getElementById('importRulesBtn') as HTMLButtonElement;
+
+// Tab elements
+const navTabs = document.querySelectorAll('.nav-tab');
+const tabContents = document.querySelectorAll('.tab-content');
+
+// Statistics elements
+const totalClassified = document.getElementById('totalClassified') as HTMLDivElement;
+const totalRules = document.getElementById('totalRules') as HTMLDivElement;
+
+// Delete rule function - moved to top for availability
+async function deleteRule(ruleId: string) {
+  const rules = await loadUserRules();
+  const updatedRules = rules.filter(r => r.id !== ruleId);
+  await saveUserRules(updatedRules);
+  await renderRulesList();
+  await updateStatistics();
+}
+
+// Show onboarding (no API key needed now)
 window.onload = async () => {
-  const apiKey = await loadApiKey();
-  if (!apiKey) {
+  const tags = await loadTags();
+  if (tags.length === 0) {
     onboarding.style.display = 'block';
     mainUI.style.display = 'none';
   } else {
     onboarding.style.display = 'none';
     mainUI.style.display = 'block';
-    renderTagList(await loadTags());
+    await initializeUI();
   }
 };
 
-// Onboarding submit
-submitApiKeyBtn?.addEventListener('click', () => {
-  const key = onboardingApiKey.value.trim();
-  if (key) {
-    saveApiKey(key);
-    onboarding.style.display = 'none';
-    mainUI.style.display = 'block';
-    renderTagList([]);
-  }
+// Get started (skip API key)
+getStartedBtn?.addEventListener('click', () => {
+  onboarding.style.display = 'none';
+  mainUI.style.display = 'block';
+  initializeUI();
 });
 
-// Agent activation/deactivation (send message to content script)
+// Initialize UI
+async function initializeUI() {
+  await renderTagList();
+  await renderRulesList();
+  await updateRuleCategoryOptions();
+  await updateStatistics();
+}
+
+// Tab switching
+navTabs.forEach(tab => {
+  tab.addEventListener('click', () => {
+    const targetTab = tab.getAttribute('data-tab');
+    
+    // Update tab states
+    navTabs.forEach(t => t.classList.remove('active'));
+    tab.classList.add('active');
+    
+    // Update content visibility
+    tabContents.forEach(content => {
+      content.classList.remove('active');
+      if (content.id === `${targetTab}Tab`) {
+        content.classList.add('active');
+      }
+    });
+  });
+});
+
+// Agent activation/deactivation
 activateAgentBtn?.addEventListener('click', () => {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs[0].id && tabs[0].url?.includes("mail.google.com")) {
@@ -71,6 +116,7 @@ activateAgentBtn?.addEventListener('click', () => {
     }
   });
 });
+
 deactivateAgentBtn?.addEventListener('click', () => {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs[0].id && tabs[0].url?.includes("mail.google.com")) {
@@ -81,14 +127,6 @@ deactivateAgentBtn?.addEventListener('click', () => {
   });
 });
 
-// Settings panel toggle
-settingsBtn?.addEventListener('click', () => {
-  settingsPanel.style.display = 'block';
-});
-closeSettingsBtn?.addEventListener('click', () => {
-  settingsPanel.style.display = 'none';
-});
-
 // Category management
 addCategoryBtn?.addEventListener('click', async () => {
   const newTag = categoryInput.value.trim();
@@ -97,11 +135,67 @@ addCategoryBtn?.addEventListener('click', async () => {
     if (!tags.includes(newTag)) {
       const updated = [...tags, newTag];
       saveTags(updated);
-      renderTagList(updated);
+      await renderTagList();
+      await updateRuleCategoryOptions();
     }
     categoryInput.value = '';
   }
 });
+
+// Rule management
+addRuleBtn?.addEventListener('click', async () => {
+  const field = ruleField.value as 'sender' | 'subject' | 'domain' | 'keywords';
+  const operator = ruleOperator.value as 'contains' | 'equals' | 'startsWith' | 'endsWith';
+  const value = ruleValue.value.trim();
+  const category = ruleCategory.value;
+  const caseSensitive = ruleCaseSensitive.checked;
+  
+  if (!value || !category) {
+    alert('Please fill all fields');
+    return;
+  }
+  
+  const newRule: ClassificationRule = {
+    id: Date.now().toString(),
+    name: `${field} ${operator} "${value}"`,
+    category,
+    conditions: [{
+      field,
+      operator,
+      value,
+      caseSensitive
+    }],
+    priority: 1,
+    active: true,
+    createdAt: new Date().toISOString()
+  };
+  
+  const rules = await loadUserRules();
+  rules.push(newRule);
+  await saveUserRules(rules);
+  await renderRulesList();
+  await updateStatistics();
+  
+  // Clear form
+  ruleValue.value = '';
+  ruleCaseSensitive.checked = false;
+});
+
+// Import default rules
+importRulesBtn?.addEventListener('click', async () => {
+  const categories = await loadTags();
+  const defaultRules = generateDefaultRules(categories);
+  
+  const rules = await loadUserRules();
+  const updatedRules = [...rules, ...defaultRules];
+  await saveUserRules(updatedRules);
+  await renderRulesList();
+  await updateStatistics();
+  
+  alert(`Imported ${defaultRules.length} default rules!`);
+});
+
+// Clear database
 clearDatabaseBtn?.addEventListener('click', () => {
   chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
     if (tabs[0].id && tabs[0].url?.includes("mail.google.com")) {
@@ -112,21 +206,127 @@ clearDatabaseBtn?.addEventListener('click', () => {
     }
   });
 });
-function renderTagList(tags: string[]) {
+
+// Render functions
+async function renderTagList() {
+  const tags = await loadTags();
   categoryList.innerHTML = '';
   tags.forEach((tag, idx) => {
     const li = document.createElement('li');
-    li.className = "flex items-center justify-between py-1";
     li.textContent = tag;
     const removeBtn = document.createElement('button');
     removeBtn.textContent = 'Remove';
-    removeBtn.className = "ml-2 bg-red-400 text-white px-2 py-1 rounded hover:bg-red-500";
+    removeBtn.className = "danger-btn ml-2";
     removeBtn.onclick = async () => {
       tags.splice(idx, 1);
       saveTags(tags);
-      renderTagList(tags);
+      await renderTagList();
+      await updateRuleCategoryOptions();
     };
     li.appendChild(removeBtn);
     categoryList.appendChild(li);
   });
+}
+
+async function renderRulesList() {
+  const rules = await loadUserRules();
+  rulesList.innerHTML = '';
+  
+  rules.forEach(rule => {
+    const ruleDiv = document.createElement('div');
+    ruleDiv.className = 'rule-item';
+    
+    const conditionsText = rule.conditions.map(c => 
+      `${c.field} ${c.operator} "${c.value}"`
+    ).join(' AND ');
+    
+    ruleDiv.innerHTML = `
+      <div>
+        <strong>${rule.category}</strong><br>
+        <span class="rule-conditions">${conditionsText}</span>
+      </div>
+      <div>
+        <button class="danger-btn delete-rule-btn" data-rule-id="${rule.id}">Delete</button>
+      </div>
+    `;
+    
+    // Add event listener directly to the delete button
+    const deleteBtn = ruleDiv.querySelector('.delete-rule-btn');
+    deleteBtn?.addEventListener('click', (e) => {
+      e.preventDefault();
+      deleteRule(rule.id);
+    });
+    
+    rulesList.appendChild(ruleDiv);
+  });
+}
+
+async function updateRuleCategoryOptions() {
+  const tags = await loadTags();
+  ruleCategory.innerHTML = '<option value="">Select category...</option>';
+  tags.forEach(tag => {
+    const option = document.createElement('option');
+    option.value = tag;
+    option.textContent = tag;
+    ruleCategory.appendChild(option);
+  });
+}
+
+async function updateStatistics() {
+  const rules = await loadUserRules();
+  totalRules.textContent = rules.filter(r => r.active).length.toString();
+  
+  // Get classification count from storage
+  chrome.storage.sync.get(['classificationStats'], (result) => {
+    const stats = result.classificationStats || { totalClassified: 0 };
+    totalClassified.textContent = stats.totalClassified.toString();
+  });
+}
+
+// Generate default rules based on categories
+function generateDefaultRules(categories: string[]): ClassificationRule[] {
+  const rules: ClassificationRule[] = [];
+  let ruleId = Date.now();
+  
+  categories.forEach(category => {
+    // Domain-based rules
+    const domains = DOMAIN_CATEGORIES[category] || [];
+    domains.slice(0, 3).forEach(domain => { // Limit to 3 domains per category
+      rules.push({
+        id: (ruleId++).toString(),
+        name: `${category} - Domain: ${domain}`,
+        category,
+        conditions: [{
+          field: 'domain',
+          operator: 'contains',
+          value: domain,
+          caseSensitive: false
+        }],
+        priority: 2,
+        active: true,
+        createdAt: new Date().toISOString()
+      });
+    });
+    
+    // Keyword-based rules
+    const keywords = KEYWORD_PATTERNS[category] || [];
+    keywords.slice(0, 5).forEach(keyword => { // Limit to 5 keywords per category
+      rules.push({
+        id: (ruleId++).toString(),
+        name: `${category} - Keyword: ${keyword}`,
+        category,
+        conditions: [{
+          field: 'keywords',
+          operator: 'contains',
+          value: keyword,
+          caseSensitive: false
+        }],
+        priority: 1,
+        active: true,
+        createdAt: new Date().toISOString()
+      });
+    });
+  });
+  
+  return rules;
 }

@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "Email Inbox Agent",
-  "version": "1.0",
-  "description": "Uses AI to classify your emails automatically.",
+  "version": "2.0",
+  "description": "Intelligent email classification using smart rules - no API keys required.",
   "permissions": ["scripting", "activeTab", "storage"],
   "content_scripts": [
     {

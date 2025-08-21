@@ -1,33 +1,88 @@
 <!DOCTYPE html>
 <html lang="en">
   <head>
-    <title>Email Agent Onboarding</title>
+    <title>Email Agent Dashboard</title>
     <link rel="stylesheet" href="settings.css">
   </head>
   <body>
     <div id="onboarding" class="container">
       <h2>Welcome to Email Agent</h2>
-      <p>Enter your OpenAI API key to get started:</p>
-      <input type="password" id="onboardingApiKey" placeholder="OpenAI API Key" />
-      <button id="submitApiKeyBtn" class="primary-btn">Continue</button>
+      <p>Your intelligent email classification system is ready to use!</p>
+      <p style="font-size: 0.875rem; color: #6b7280;">No API keys required - everything works locally with smart rules.</p>
+      <button id="getStartedBtn" class="primary-btn">Get Started</button>
     </div>
 
     <div id="mainUI" class="hidden container">
       <h2>Email Agent Dashboard</h2>
+      
       <div class="button-row">
         <button id="activateAgentBtn" class="success-btn">Activate Agent</button>
         <button id="deactivateAgentBtn" class="danger-btn">Deactivate Agent</button>
       </div>
-      <button id="clearDatabaseBtn" class="warning-btn">Clear Database</button>
-      <button id="settingsBtn" class="secondary-btn" style="margin-top:1rem;">Settings</button>
-      <div id="settingsPanel" class="hidden">
-        <h3 style="margin-bottom:0.5rem;">Categories</h3>
+      
+      <div class="nav-tabs">
+        <button class="nav-tab active" data-tab="categories">Categories</button>
+        <button class="nav-tab" data-tab="rules">Rules</button>
+        <button class="nav-tab" data-tab="stats">Statistics</button>
+      </div>
+
+      <!-- Categories Tab -->
+      <div id="categoriesTab" class="tab-content active">
+        <h3>Email Categories</h3>
         <div class="input-row">
-          <input type="text" id="categoryInput" placeholder="Add category..." />
-          <button id="addCategoryBtn" class="secondary-btn ml-2">Add</button>
+          <input type="text" id="categoryInput" placeholder="Add category (e.g., Work, Personal, Shopping)..." />
+          <button id="addCategoryBtn" class="secondary-btn">Add</button>
         </div>
         <ul id="categoryList"></ul>
-        <button id="closeSettingsBtn" class="close-btn">Close</button>
+      </div>
+
+      <!-- Rules Tab -->
+      <div id="rulesTab" class="tab-content">
+        <h3>Classification Rules</h3>
+        <div class="rule-builder">
+          <div class="rule-builder-row">
+            <select id="ruleField">
+              <option value="sender">Sender</option>
+              <option value="subject">Subject</option>
+              <option value="domain">Domain</option>
+              <option value="keywords">Keywords</option>
+            </select>
+            <select id="ruleOperator">
+              <option value="contains">Contains</option>
+              <option value="equals">Equals</option>
+              <option value="startsWith">Starts with</option>
+              <option value="endsWith">Ends with</option>
+            </select>
+            <input type="text" id="ruleValue" placeholder="Value..." />
+            <select id="ruleCategory">
+              <option value="">Select category...</option>
+            </select>
+          </div>
+          <div class="rule-builder-row">
+            <label style="font-size: 0.875rem;">
+              <input type="checkbox" id="ruleCaseSensitive" /> Case sensitive
+            </label>
+            <button id="addRuleBtn" class="primary-btn">Add Rule</button>
+          </div>
+        </div>
+        <div id="rulesList"></div>
+        <button id="importRulesBtn" class="secondary-btn">Import Default Rules</button>
+      </div>
+
+      <!-- Statistics Tab -->
+      <div id="statsTab" class="tab-content">
+        <h3>Classification Statistics</h3>
+        <div class="stats-grid">
+          <div class="stat-card">
+            <div id="totalClassified" class="stat-number">0</div>
+            <div class="stat-label">Emails Classified</div>
+          </div>
+          <div class="stat-card">
+            <div id="totalRules" class="stat-number">0</div>
+            <div class="stat-label">Active Rules</div>
+          </div>
+        </div>
+        <button id="clearDatabaseBtn" class="danger-btn">Clear All Data</button>
       </div>
     </div>
     <script src="dist/settings.js"></script>

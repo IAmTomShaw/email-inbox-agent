@@ -1,47 +1,40 @@
-# Email Agent Chrome Extension
+# Email Inbox Agent Chrome Extension
 
-An AI-powered Chrome extension for generating, analyzing, and improving email content using OpenAI. All processing is done locally, and your API key is never stored outside your machine.
+An intelligent Chrome extension that automatically classifies Gmail emails using smart, customizable rules - no API keys required! Everything works locally with pattern-based classification.
 
-## 🎯 Use Cases
+## 🎯 Features
 
-- **Generate and improve emails** with AI assistance
-- **Summarize or analyze email content** before sending
-- **Draft responses** using OpenAI
-
-Perfect for:
-- Professionals seeking quick, high-quality email drafts
-- Anyone wanting to leverage AI for better communication
-
-## 🚀 Features
-
-- **Chrome Extension**: Seamless integration with Gmail and other webmail clients
-- **OpenAI Integration**: Uses your own API key for secure, private requests
-- **Local Storage Only**: API key is stored only on your device
-- **Token Limit**: Each agent request is limited to 1000 tokens per email (ample for most emails)
+- **Smart Email Classification**: Automatically categorize emails using intelligent rules
+- **Domain-Based Classification**: Built-in patterns for popular Indian and international services
+- **Keyword Matching**: Advanced keyword patterns for different email types
+- **Custom Rules**: Create your own classification rules with flexible conditions
+- **User Corrections**: Easily correct misclassifications to improve accuracy
+- **Local Processing**: Everything works offline - no external APIs needed
+- **Gmail Integration**: Seamless integration with Gmail interface
 
 ## 📋 Prerequisites
 
 - Node.js & npm installed
 - Google Chrome browser
-- OpenAI API key ([Get yours here](https://platform.openai.com/api-keys))
+- Gmail account
 
 ## ⚙️ Setup & Build
 
 1. **Clone the repository:**
-	```bash
-	git clone <repository-url>
-	cd email-agent
-	```
+   ```bash
+   git clone <repository-url>
+   cd email-inbox-agent-1
+   ```
 
 2. **Install dependencies:**
-	```bash
-	npm install
-	```
+   ```bash
+   npm install
+   ```
 
 3. **Build the extension:**
-	```bash
-	npm run build
-	```
+   ```bash
+   npm run build
+   ```
 
 ## 🧩 Install in Google Chrome
 
@@ -51,71 +44,110 @@ Perfect for:
 4. Select the `extension/` folder inside this project
 5. The Email Agent icon should appear in your browser
 
-## 🔑 Setting Your OpenAI API Key
+## 🚀 Getting Started
 
-1. Get your API key from [OpenAI](https://platform.openai.com/api-keys)
-2. Click the Email Agent icon in Chrome
-3. Enter your API key in the settings page
-4. Your key is stored **only on your device** (local storage)
+1. **Add Categories**: Click the extension icon and add your email categories (e.g., Work, Personal, Shopping, Bills)
+2. **Create Rules**: Set up classification rules or import default rules
+3. **Activate Agent**: Click "Activate Agent" while on Gmail
+4. **Watch it Work**: Your emails will be automatically tagged with categories
 
-## 🎬 Usage
+## 📊 Built-in Classifications
 
-1. Highlight or compose an email in your browser
-2. Click the Email Agent icon
-3. **Before running the agent, make sure to add your own Categories in the settings section.** This helps the agent organize and process your emails according to your workflow. Without these categories, the agent will not run.
-4. Choose an action (generate, improve, summarize, etc.)
-5. The agent will process your email (max 1000 tokens per request)
+The extension comes with smart patterns for:
 
-## 🛡️ Token Limits & Liability
+- **Shopping**: Amazon, Flipkart, Myntra, Nykaa, Zomato, Swiggy
+- **Finance**: SBI, HDFC, ICICI, Paytm, PhonePe, Zerodha
+- **Work**: TCS, Infosys, Wipro, HCL, corporate domains
+- **Travel**: MakeMyTrip, IRCTC, Ola, Uber, hotel bookings
+- **Bills**: Electricity, mobile, broadband, rent, maintenance
+- **Government**: Income tax, GST, Aadhaar, passport services
+- **Education**: BYJU'S, Unacademy, university emails
+- **Healthcare**: Practo, Apollo, medicine orders
 
-- **Token Limit:** Each request is capped at 1000 tokens per email. This is more than enough for typical emails.
-- **Liability:** The author takes **no responsibility** for excessive token usage or associated costs. Please monitor your OpenAI usage.
+## 🔧 Rule Types
 
-## 🔒 Privacy & Security
+Create custom rules based on:
+- **Sender**: Email address or name
+- **Subject**: Email subject line
+- **Domain**: Sender's domain (e.g., amazon.in)
+- **Keywords**: Content-based classification
 
-- Your OpenAI API key is stored **only on your machine** (local storage)
-- The extension does **not transmit or store** your key externally
-- All email processing is done locally via the extension and via the OpenAI API
-- No data is sent to external servers other than the OpenAI API
+## 🎯 Rule Operations
 
-## 🗂️ Project Structure
+- **Contains**: Text contains specific words
+- **Equals**: Exact match
+- **Starts with**: Text begins with specific words
+- **Ends with**: Text ends with specific words
+- **Case sensitive**: Optional case-sensitive matching
+
+## 📁 Project Structure
 
 ```
-email-agent/
-├── content.ts           # Main extension logic
-├── manifest.json        # Chrome extension manifest
-├── package.json         # Project metadata & scripts
-├── settings.html        # Extension settings UI
-├── settings.ts          # Settings logic
-├── settings.css         # Settings styles
-├── extension/           # Chrome extension build output
+email-inbox-agent-1/
+├── content.ts              # Gmail integration & email processing
+├── settings.ts             # Extension settings & UI logic
+├── settings.html           # Settings interface
+├── settings.css            # Styling
+├── manifest.json           # Extension manifest
+├── extension/              # Built extension files
 │   ├── manifest.json
 │   ├── settings.html
 │   ├── settings.css
+│   └── dist/
 ├── lib/
-│   ├── db.ts            # Local storage/database helpers
-│   ├── local-storage.ts # Local storage utilities
-│   ├── openai.ts        # OpenAI API integration
-└── tsconfig.json        # TypeScript config
+│   ├── classifier.ts       # Email classification logic
+│   ├── domains.ts          # Domain-based classification
+│   ├── keywords.ts         # Keyword-based classification
+│   ├── rules.ts            # Rule management
+│   └── db.ts              # Local database (IndexedDB)
+└── package.json
 ```
+
+## 🔄 How It Works
+
+1. **Rule-Based Classification**: Emails are classified using user-defined rules
+2. **Domain Matching**: Built-in domain patterns for common services
+3. **Keyword Analysis**: Subject and content keyword matching
+4. **User Learning**: Corrections improve future classifications
+5. **Local Storage**: All data stays on your device
+
+## 🛠️ Usage
+
+1. **Setup Categories**: Add categories like "Work", "Personal", "Shopping"
+2. **Create Rules**: Build custom rules or import defaults
+3. **Activate**: Turn on the agent in Gmail
+4. **Classify**: Watch emails get automatically tagged
+5. **Correct**: Click the pencil icon to fix any misclassifications
+
+## 🔒 Privacy & Security
+
+- **100% Local**: No external API calls or data transmission
+- **Offline Processing**: Works without internet for classification
+- **Your Data**: All classifications stay on your device
+- **No Tracking**: No usage analytics or data collection
 
 ## 🐛 Troubleshooting
 
-- **API Errors:** Check your OpenAI key and ensure it's valid
-- **Extension Not Working:** Rebuild and reload the extension in Chrome
-- **Token Limit Issues:** Requests over 1000 tokens will be truncated
+- **Extension Not Working**: Reload the extension in Chrome extensions page
+- **No Classifications**: Make sure you've added categories and activated the agent
+- **Missing Tags**: Refresh Gmail page after activating the agent
+- **Rules Not Working**: Check rule syntax and ensure categories exist
 
 ## 🤝 Contributing
 
 1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Test thoroughly
-5. Submit a pull request
+2. Create a feature branch (`git checkout -b feature/amazing-feature`)
+3. Commit your changes (`git commit -m 'Add amazing feature'`)
+4. Push to the branch (`git push origin feature/amazing-feature`)
+5. Open a Pull Request
 
-## 👨‍💻 Credits
+## 🙏 Acknowledgments
 
-Created by **Tom Shaw** - [https://github.com/IAmTomShaw](https://github.com/IAmTomShaw)
+- Original creator: [Tom Shaw](https://github.com/IAmTomShaw)
+- Built with TypeScript and modern web technologies
+- Designed for Indian email patterns and services
+- Inspired by the need for intelligent email management
 
 ---
-**Disclaimer:** This extension is provided as-is. Use at your own risk. Monitor your OpenAI usage and costs.
+
+**Note**: This extension works entirely locally and requires no API keys or external services. Your email data never leaves your device.

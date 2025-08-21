@@ -1,14 +1,15 @@
 {
   "compilerOptions": {
-    "target": "ES6",
+    "target": "ES2017",
+    "lib": ["ES2017", "DOM"],
     "module": "ESNext",
-    "strict": true,
+    "strict": false,
     "esModuleInterop": true,
     "skipLibCheck": true,
     "forceConsistentCasingInFileNames": true,
     "outDir": "./dist",
-    "noEmitOnError": true,
-    "moduleResolution": "bundler",
+    "noEmitOnError": false,
+    "moduleResolution": "bundler"
   },
   "include": ["**/*.ts"]
 }

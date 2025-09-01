@@ -4876,14 +4876,14 @@ var ostring = () => stringType().optional();
 var onumber = () => numberType().optional();
 var oboolean = () => booleanType().optional();
 var coerce = {
-  string: (arg) => ZodString.create({ ...arg, coerce: true }),
-  number: (arg) => ZodNumber.create({ ...arg, coerce: true }),
-  boolean: (arg) => ZodBoolean.create({
+  string: ((arg) => ZodString.create({ ...arg, coerce: true })),
+  number: ((arg) => ZodNumber.create({ ...arg, coerce: true })),
+  boolean: ((arg) => ZodBoolean.create({
     ...arg,
     coerce: true
-  }),
-  bigint: (arg) => ZodBigInt.create({ ...arg, coerce: true }),
-  date: (arg) => ZodDate.create({ ...arg, coerce: true })
+  })),
+  bigint: ((arg) => ZodBigInt.create({ ...arg, coerce: true })),
+  date: ((arg) => ZodDate.create({ ...arg, coerce: true }))
 };
 var NEVER = INVALID;
 
@@ -6582,11 +6582,11 @@ function loadEnv() {
 var BrowserEventEmitter = class {
   #target = new EventTarget();
   on(type, listener) {
-    this.#target.addEventListener(type, (event) => listener(...event.detail ?? []));
+    this.#target.addEventListener(type, ((event) => listener(...event.detail ?? [])));
     return this;
   }
   off(type, listener) {
-    this.#target.removeEventListener(type, (event) => listener(...event.detail ?? []));
+    this.#target.removeEventListener(type, ((event) => listener(...event.detail ?? [])));
     return this;
   }
   emit(type, ...args) {
